@@ -4,6 +4,12 @@ All notable changes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.2] - 2026-12-21
+
+### Added
+- A scan with no findings still gets a one-page PDF: no known vulnerabilities, the libraries
+  scanned, and what the scan does not cover. Before, the script stopped without writing a plan.
+
 ## [1.1.1] - 2026-12-21
 
 ### Added

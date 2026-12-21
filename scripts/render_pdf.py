@@ -167,6 +167,26 @@ def reason_for(x):
     return ACTION.get(x['action'], ('', '', ''))[2]
 
 
+def clean_html(meta):
+    """Body of the plan when the scan has no findings: say so, list what was scanned and what is not covered."""
+    comps = meta.get('components') or []
+    o = ['<h2>1. Summary</h2><div class="tiles">',
+         '<div class="tile good"><div class="k">Findings</div><div class="v">0</div><div class="d">no known vulnerabilities</div></div>',
+         f'<div class="tile"><div class="k">Libraries scanned</div><div class="v">{len(comps)}</div><div class="d">components in the SBOM</div></div>',
+         '<div class="tile good"><div class="k">Changes needed</div><div class="v">0</div><div class="d">nothing to upgrade</div></div></div>',
+         '<div class="note"><b>Nothing to fix.</b> The scan found no known vulnerability in any scanned library. '
+         'Rerun the plan after a rescan with a newer vulnerability database: new CVEs are published every day.</div>']
+    if comps:
+        o.append('<h2>2. Libraries scanned</h2><table><thead><tr><th>#</th><th>Library</th><th>Version</th></tr></thead>'
+                 + ''.join(f'<tr><td>{i}</td><td><code>{e(g)}</code></td><td>{e(v)}</td></tr>' for i, (g, v) in enumerate(comps, 1)) + '</table>')
+    n = 3 if comps else 2
+    o.append(f'<h2>{n}. What this does not cover</h2><ul>'
+             '<li>Only the libraries listed above were scanned. Libraries the application server or other modules provide at runtime '
+             '(JBoss modules, Tomcat <code>lib/</code>, the JDK) are covered by their own scans or vendor patches.</li>'
+             '<li>Code written in the project itself, configuration and secrets: see the security report.</li></ul>')
+    return ''.join(o)
+
+
 def build_html(entries, meta):
     D = meta.get('date') or datetime.date.today().isoformat()
     name = meta['name']
@@ -184,6 +204,10 @@ def build_html(entries, meta):
         ('Version check', 'fixed versions checked against Maven Central' if meta.get('latest') else 'not checked against Maven Central (run with --latest)'),
         ('Dependency paths', 'from mvn dependency:tree' if meta.get('tree') else 'not traced (run with --tree)')]) + '</table>')
 
+    if not entries:
+        o.append(clean_html(meta))
+        o.append('</body></html>')
+        return ''.join(o)
     o.append('<h2>1. Summary</h2><div class="tiles">')
     o.append(f'<div class="tile"><div class="k">Findings</div><div class="v">{total}</div><div class="d">in {len(entries)} libraries</div></div>')
     o.append(f'<div class="tile {"good" if removed else ""}"><div class="k">Removable here</div><div class="v">{removed}</div><div class="d">by {len(fixable)} upgrade{"s" if len(fixable) != 1 else ""} allowed on this platform</div></div>')

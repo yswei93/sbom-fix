@@ -103,6 +103,10 @@ def load(path):
         sub = os.path.join(os.path.dirname(os.path.abspath(path)), d['scans']['after_vulns'])
         print(f'sbom-report config: reading {sub}', file=sys.stderr)
         vulns, pkgs = load(sub)
+        sb = d['scans'].get('after_sbom')
+        if not pkgs and sb:
+            with open(os.path.join(os.path.dirname(os.path.abspath(path)), sb), encoding='utf-8') as f:
+                pkgs = from_cdx(json.load(f))[1]
         vex = d.get('vex', {})
         for v in vulns:
             if not v['state'] and v['id'] in vex:
@@ -518,9 +522,6 @@ def main():
     a = ap.parse_args()
 
     vulns, pkgs = load(a.input)
-    if not vulns:
-        print('No findings in the input: nothing to fix.')
-        return
     proj = None
     for root in a.project:
         p = scan_project(root)
@@ -547,7 +548,8 @@ def main():
     entries = plan(vulns, pkgs, java, a.server, load_lines(), blockers, replaced, proj, chains, a.latest)
     name = a.name or re.sub(r'(-after|-before|-sbom|-baseline-sbom)?(\.cdx)?\.json$', '', os.path.basename(a.input))
     meta = {'name': name, 'input': os.path.basename(a.input), 'java': java, 'server': a.server, 'project': a.project,
-            'latest': a.latest, 'tree': a.tree}
+            'latest': a.latest, 'tree': a.tree,
+            'components': sorted({(p['ga'], p['version']) for p in pkgs if p.get('ga')})}
     with open(a.out + '.json', 'w', encoding='utf-8') as f:
         json.dump({'meta': meta, 'libraries': entries}, f, indent=1)
     pdf_prefix = a.out
