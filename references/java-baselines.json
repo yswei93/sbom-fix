@@ -1,0 +1,166 @@
+{
+ "_about": "Version lines that need a newer Java or switch javax.* to jakarta.*. plan_fixes.py marks an upgrade into such a line as blocked when the project runs an older Java or a javax (Java EE 8) server. match is a glob on group:artifact; from is the first version of the line. Add entries as you learn them.",
+ "lines": [
+  {
+   "match": "org.springframework:*",
+   "from": "6.0",
+   "java": 17,
+   "jakarta": true,
+   "note": "Spring Framework 6"
+  },
+  {
+   "match": "org.springframework.security:*",
+   "from": "6.0",
+   "java": 17,
+   "jakarta": true,
+   "note": "Spring Security 6"
+  },
+  {
+   "match": "org.springframework.boot:*",
+   "from": "3.0",
+   "java": 17,
+   "jakarta": true,
+   "note": "Spring Boot 3"
+  },
+  {
+   "match": "org.springframework.ws:*",
+   "from": "4.0",
+   "java": 17,
+   "jakarta": true,
+   "note": "Spring WS 4"
+  },
+  {
+   "match": "org.springframework.data:*",
+   "from": "3.0",
+   "java": 17,
+   "jakarta": true,
+   "note": "Spring Data 3 (Spring 6)"
+  },
+  {
+   "match": "org.springframework.ldap:*",
+   "from": "3.0",
+   "java": 17,
+   "jakarta": true,
+   "note": "Spring LDAP 3 (Spring 6)"
+  },
+  {
+   "match": "org.springframework.integration:*",
+   "from": "6.0",
+   "java": 17,
+   "jakarta": true,
+   "note": "Spring Integration 6"
+  },
+  {
+   "match": "org.springframework.batch:*",
+   "from": "5.0",
+   "java": 17,
+   "jakarta": true,
+   "note": "Spring Batch 5"
+  },
+  {
+   "match": "org.apache.struts:*",
+   "from": "7.0",
+   "java": 17,
+   "jakarta": true,
+   "note": "Struts 7"
+  },
+  {
+   "match": "org.hibernate:*",
+   "from": "6.0",
+   "java": 11,
+   "jakarta": true,
+   "note": "Hibernate 6"
+  },
+  {
+   "match": "org.hibernate.orm:*",
+   "from": "6.0",
+   "java": 11,
+   "jakarta": true,
+   "note": "Hibernate 6"
+  },
+  {
+   "match": "org.hibernate.validator:*",
+   "from": "7.0",
+   "java": 8,
+   "jakarta": true,
+   "note": "Hibernate Validator 7"
+  },
+  {
+   "match": "ch.qos.logback:*",
+   "from": "1.4",
+   "java": 11,
+   "jakarta": true,
+   "note": "Logback 1.4+ (1.3 is the Java 8 line)"
+  },
+  {
+   "match": "org.apache.poi:*",
+   "from": "6.0",
+   "java": 17,
+   "jakarta": false,
+   "note": "POI 6"
+  },
+  {
+   "match": "org.apache.tomcat*:*",
+   "from": "10.0",
+   "java": 8,
+   "jakarta": true,
+   "note": "Tomcat 10"
+  },
+  {
+   "match": "org.apache.tomcat*:*",
+   "from": "10.1",
+   "java": 11,
+   "jakarta": true,
+   "note": "Tomcat 10.1"
+  },
+  {
+   "match": "org.apache.tomcat*:*",
+   "from": "11.0",
+   "java": 17,
+   "jakarta": true,
+   "note": "Tomcat 11"
+  },
+  {
+   "match": "org.eclipse.jetty*:*",
+   "from": "10.0",
+   "java": 11,
+   "jakarta": false,
+   "note": "Jetty 10"
+  },
+  {
+   "match": "org.eclipse.jetty*:*",
+   "from": "11.0",
+   "java": 11,
+   "jakarta": true,
+   "note": "Jetty 11"
+  },
+  {
+   "match": "org.eclipse.jetty*:*",
+   "from": "12.0",
+   "java": 17,
+   "jakarta": true,
+   "note": "Jetty 12"
+  },
+  {
+   "match": "com.fasterxml.jackson*:*",
+   "from": "3.0",
+   "java": 17,
+   "jakarta": false,
+   "note": "Jackson 3 (new groupId tools.jackson)"
+  },
+  {
+   "match": "org.glassfish.jersey*:*",
+   "from": "3.0",
+   "java": 8,
+   "jakarta": true,
+   "note": "Jersey 3"
+  },
+  {
+   "match": "org.apache.cxf:*",
+   "from": "4.0",
+   "java": 11,
+   "jakarta": true,
+   "note": "CXF 4"
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "_about": "Libraries with no fix in their own coordinates, and the artifact that replaces them. drop_in: true means same packages and API (swap the dependency only); false means code changes. Add entries as you learn them.",
+ "replacements": {
+  "log4j:log4j": {"to": "ch.qos.reload4j:reload4j", "drop_in": true, "note": "Same org.apache.log4j API, Java 8, fixes the log4j 1.2 CVEs. Exclude log4j:log4j everywhere it comes in transitively."},
+  "org.slf4j:slf4j-log4j12": {"to": "org.slf4j:slf4j-reload4j", "drop_in": true, "note": "Binding for reload4j."},
+  "com.lowagie:itext": {"to": "com.github.librepdf:openpdf", "drop_in": false, "note": "Fork of iText 2.1.7: packages com.lowagie.text in OpenPDF 1.3.x (Java 8), org.openpdf in 2.x. Check fonts and PDF output byte-for-byte where it matters."},
+  "commons-httpclient:commons-httpclient": {"to": "org.apache.httpcomponents:httpclient", "drop_in": false, "note": "HttpClient 3 to 4: different API (HttpClient/HttpGet, RequestConfig)."},
+  "org.bouncycastle:bcprov-jdk15on": {"to": "org.bouncycastle:bcprov-jdk18on", "drop_in": true, "note": "Same packages; jdk15on line stopped at 1.70. Swap bcpkix/bcutil/bctls -jdk15on to -jdk18on together."},
+  "org.bouncycastle:bcpkix-jdk15on": {"to": "org.bouncycastle:bcpkix-jdk18on", "drop_in": true, "note": "Move with bcprov."},
+  "org.bouncycastle:bcprov-jdk16": {"to": "org.bouncycastle:bcprov-jdk18on", "drop_in": false, "note": "Very old line: some APIs moved."},
+  "dom4j:dom4j": {"to": "org.dom4j:dom4j", "drop_in": true, "note": "Same org.dom4j packages; 2.1.x runs on Java 8. Disable external entities in SAXReader."},
+  "javax.mail:mail": {"to": "com.sun.mail:javax.mail", "drop_in": true, "note": "Same javax.mail API (1.6.x) for Java EE 8. jakarta.mail 2.x renames packages."},
+  "org.codehaus.jackson:jackson-mapper-asl": {"to": "com.fasterxml.jackson.core:jackson-databind", "drop_in": false, "note": "Jackson 1 is end-of-life; Jackson 2 has new packages (com.fasterxml.jackson)."},
+  "org.codehaus.jackson:jackson-core-asl": {"to": "com.fasterxml.jackson.core:jackson-core", "drop_in": false, "note": "See jackson-mapper-asl."},
+  "commons-lang:commons-lang": {"to": "org.apache.commons:commons-lang3", "drop_in": false, "note": "Package org.apache.commons.lang3; most methods match."},
+  "commons-collections:commons-collections": {"to": "org.apache.commons:commons-collections4", "drop_in": false, "note": "3.2.2 already fixes the deserialization CVE; collections4 only if newer CVEs need it."},
+  "xalan:xalan": {"to": "(JDK built-in XSLT)", "drop_in": false, "note": "Xalan-J is retired. Remove it and use the JDK's javax.xml.transform, unless code uses org.apache.xalan classes directly."},
+  "xerces:xercesImpl": {"to": "(JDK built-in parser)", "drop_in": false, "note": "Upgrade to 2.12.2 first; remove it if only JAXP is used."},
+  "net.sourceforge.nekohtml:nekohtml": {"to": "org.codelibs:nekohtml", "drop_in": true, "note": "Maintained fork."},
+  "org.apache.struts.xwork:xwork-core": {"to": "org.apache.struts:struts2-core", "drop_in": false, "note": "Merged into struts2-core from 2.5."},
+  "axis:axis": {"to": "JAX-WS (com.sun.xml.ws:jaxws-rt or the server's)", "drop_in": false, "note": "Axis 1 is end-of-life: regenerate the client with wsimport and rewrite the calls."},
+  "org.apache.axis:axis": {"to": "JAX-WS (com.sun.xml.ws:jaxws-rt or the server's)", "drop_in": false, "note": "See axis:axis."}
+ }
+}
