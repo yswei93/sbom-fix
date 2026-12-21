@@ -421,6 +421,22 @@ def plan(vulns, pkgs, java, server, lines, blockers, replaced, proj, chains, lat
         else:
             unfixed = list(cves)
             action = 'nofix' if len(nofix) == len(cves) else 'blocked'
+        # a recorded blocker (sbom-report's library-blockers.json) whose fixed_in line the target reaches:
+        # the upgrade is known not to work on this platform (e.g. OGNL 3.4 needs Struts 7)
+        if best and known and known.get('category') in ('java17', 'eol', 'paid'):
+            m = re.match(r'(\d+(?:\.\d+)?)', known.get('fixed_in', ''))
+            if m and vkey(best['version']) >= vkey(m[1]):
+                below = [s for s in ok_c if vkey(s['version']) < vkey(m[1])]
+                lower = max(below, key=lambda s: (s['fixes'], [-x for _, x in vkey(s['version'])]), default=None)
+                blocked_version = best['version']
+                if lower:
+                    best = lower
+                    unfixed = [i for i, v in cves.items() if not fixes(best['version'], v['fixed'])]
+                    action = ('patch' if best['dist'] == 0 else 'minor' if best['dist'] == 1 else 'major') + ('-partial' if unfixed else '')
+                    best = dict(best, blocked_version=blocked_version)
+                else:
+                    unfixed, action = list(cves), 'blocked'
+                    best = dict(best, blocked_target=True, blocked_version=blocked_version)
         paid_fix = [p for p in paid if allowed(ga, p, lines, java, server)[0]]
         if action in ('blocked', 'nofix') and paid_fix:
             action = 'paid'
@@ -433,8 +449,9 @@ def plan(vulns, pkgs, java, server, lines, blockers, replaced, proj, chains, lat
             'library': ga, 'installed': ver, 'family': family_key(ga, ver),
             'cves': len(cves), 'severity': dict(collections.Counter(v['severity'] for v in cves.values())),
             'action': action,
-            'target': best['version'] if best else None,
-            'target_fixes': best['fixes'] if best else 0,
+            'target': best['version'] if best and not best.get('blocked_target') else None,
+            'target_fixes': best['fixes'] if best and not best.get('blocked_target') else 0,
+            'blocked_target': best.get('blocked_version') if best else None,
             'full_fix': full['version'] if full else None,
             'full_fix_blocked': (full['why'] if full and not full['allowed'] else ''),
             'unfixed_at_target': unfixed, 'no_fix_released': nofix,
@@ -514,7 +531,9 @@ def write_md(entries, meta, path):
         if e['target']:
             L.append(f"- Target: **{e['target']}**, fixes {e['target_fixes']} of {e['cves']}"
                      + (f"; newest in that line: {e['latest_in_line']}" if e.get('latest_in_line') else ''))
-        if e['full_fix'] and e['full_fix'] != e['target']:
+        if e.get('blocked_target'):
+            L.append(f"- {e['blocked_target']} would fix more, but a recorded blocker says that line does not work here (below)")
+        if e['full_fix'] and e['full_fix'] not in (e['target'], e.get('blocked_target')):
             L.append(f"- Fixes all at {e['full_fix']}" + (f" (blocked: {e['full_fix_blocked']})" if e['full_fix_blocked'] else ''))
         if e['unfixed_at_target']:
             L.append(f"- {'Left after the target' if e['target'] else 'Not fixable on this platform'}: {', '.join(e['unfixed_at_target'])}")
@@ -529,7 +548,7 @@ def write_md(entries, meta, path):
                      + ', '.join(f'`{m}`' for m in e['family_members']))
         if e.get('already_in_project'):
             L.append(f"- This checkout already declares {e['already_in_project']}: fixed here, rescan to confirm")
-        if e['known_blocker'] and (e['action'].endswith('partial') or e['action'] in ('blocked', 'paid', 'nofix')):
+        if e['known_blocker'] and (e.get('blocked_target') or e['action'].endswith('partial') or e['action'] in ('blocked', 'paid', 'nofix', 'replace')):
             kb = e['known_blocker']
             L.append(f"- Known blocker ({kb.get('category')}, fixed in {kb.get('fixed_in', '?')}): {kb.get('reason', '')}")
         for w in e['where']:
