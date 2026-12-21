@@ -4,6 +4,18 @@ All notable changes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-21
+
+### Changed
+- The plan for people is now a PDF (`<out>.pdf`) styled like sbom-report's reports, instead of
+  Markdown: summary tiles, every library, the changes in suggested batches (patches and drop-in
+  swaps first, minor upgrades per family, each major alone) with family-wide target versions, what
+  cannot be fixed and why, and the method. `<out>.json` is unchanged. Without a browser the HTML is kept.
+- With an sbom-report config as input, each library shows the VEX status from the config.
+
+### Added
+- `--name` for the PDF title.
+
 ## [1.0.0] - 2026-12-21
 
 ### Added

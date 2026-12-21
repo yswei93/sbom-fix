@@ -23,13 +23,18 @@ Usage:
                   (sends only library coordinates; off by default).
   --blockers F    Extra library-blockers.json files (sbom-report format). The sbom-report skill's
                   own file is read automatically when it is installed next to this skill.
-  --out PREFIX    Write PREFIX.md (plan for people) and PREFIX.json (for scripts).
-                  Default: fix-plan in the current folder.
+  --out PREFIX    Write PREFIX.pdf (plan for the developer) and PREFIX.json (for scripts).
+                  Default: fix-plan in the current folder. The PDF needs Chrome, Chromium or Edge
+                  (set CHROME if not in a standard place); without one, PREFIX.html is kept.
+  --name NAME     Application name for the PDF title. Default: from the input file name.
 
 Python 3.8+, standard library only. Works on Windows, macOS and Linux.
 """
 import argparse, collections, fnmatch, json, os, re, shutil, subprocess, sys, urllib.request
 import xml.etree.ElementTree as ET
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from render_pdf import write_pdf  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEV = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN']
@@ -95,7 +100,12 @@ def load(path):
     if 'scans' in d and 'after_vulns' in d.get('scans', {}):
         sub = os.path.join(os.path.dirname(os.path.abspath(path)), d['scans']['after_vulns'])
         print(f'sbom-report config: reading {sub}', file=sys.stderr)
-        return load(sub)
+        vulns, pkgs = load(sub)
+        vex = d.get('vex', {})
+        for v in vulns:
+            if not v['state'] and v['id'] in vex:
+                v['state'] = vex[v['id']][0]
+        return vulns, pkgs
     if d.get('bomFormat') == 'CycloneDX':
         return from_cdx(d)
     if 'Results' in d:
@@ -491,78 +501,6 @@ def plan(vulns, pkgs, java, server, lines, blockers, replaced, proj, chains, lat
     return entries
 
 
-ACTION_TEXT = {
-    'patch': 'Patch upgrade in the same line',
-    'minor': 'Minor upgrade (same major version)',
-    'major': 'Major upgrade: API changes likely',
-    'patch-partial': 'Patch upgrade fixes some; the rest need a line that is blocked',
-    'minor-partial': 'Minor upgrade fixes some; the rest need a line that is blocked',
-    'major-partial': 'Major upgrade fixes some; the rest need a line that is blocked',
-    'replace': 'Replace with another artifact',
-    'blocked': 'Blocked: the fix needs a newer Java or a Jakarta EE server',
-    'nofix': 'No fixed version released',
-    'paid': 'Fixed only in releases that are not on Maven Central (commercial support)',
-}
-
-
-def sevs(d):
-    return ' '.join(f'{k[0]}{d[k]}' for k in SEV if d.get(k))
-
-
-def write_md(entries, meta, path):
-    L = [f"# Fix plan: {meta['input']}", '',
-         f"Java {meta['java']}, {meta['server']} server. {sum(e['cves'] for e in entries)} findings in "
-         f"{len(entries)} libraries.", '']
-    tally = collections.Counter(e['action'] for e in entries)
-    fixable = sum(e['target_fixes'] for e in entries)
-    L += [f"An upgrade allowed on this platform removes {fixable} of {sum(e['cves'] for e in entries)} findings. "
-          + ', '.join(f"{n} {a}" for a, n in tally.items()) + '.', '',
-          '| # | Library | Installed | Action | Target | Fixes | Severity | Where |', '|---|---|---|---|---|---|---|---|']
-    for i, e in enumerate(entries, 1):
-        w = e['where'][0] if e['where'] else {}
-        tgt = e['target'] or (e['replacement'] and f"-> {e['replacement']}") or '-'
-        if e.get('latest_in_line') and e['latest_in_line'] != e['target']:
-            tgt += f" (latest {e['latest_in_line']})"
-        L.append(f"| {i} | `{e['library']}` | {e['installed']} | {e['action']} | {tgt} | "
-                 f"{e['target_fixes']}/{e['cves']} | {sevs(e['severity'])} | {w.get('how', '')} {w.get('file', '')} |")
-    L.append('')
-    for i, e in enumerate(entries, 1):
-        L += [f"## {i}. {e['library']} {e['installed']}", '', f"**{ACTION_TEXT.get(e['action'], e['action'])}.**", '']
-        if e['target']:
-            L.append(f"- Target: **{e['target']}**, fixes {e['target_fixes']} of {e['cves']}"
-                     + (f"; newest in that line: {e['latest_in_line']}" if e.get('latest_in_line') else ''))
-        if e.get('blocked_target'):
-            L.append(f"- {e['blocked_target']} would fix more, but a recorded blocker says that line does not work here (below)")
-        if e['full_fix'] and e['full_fix'] not in (e['target'], e.get('blocked_target')):
-            L.append(f"- Fixes all at {e['full_fix']}" + (f" (blocked: {e['full_fix_blocked']})" if e['full_fix_blocked'] else ''))
-        if e['unfixed_at_target']:
-            L.append(f"- {'Left after the target' if e['target'] else 'Not fixable on this platform'}: {', '.join(e['unfixed_at_target'])}")
-        if e['no_fix_released']:
-            L.append(f"- No fixed version released for: {', '.join(e['no_fix_released'])}")
-        if e.get('not_on_central'):
-            L.append(f"- Fixed versions not on Maven Central (commercial-support releases): {', '.join(e['not_on_central'])}")
-        if e['replacement']:
-            L.append(f"- Known replacement: `{e['replacement']}` (see references/replacements.json; not always drop-in)")
-        if e.get('family_members'):
-            L.append(f"- Same release family, upgrade together to {e.get('family_target') or 'one version'}: "
-                     + ', '.join(f'`{m}`' for m in e['family_members']))
-        if e.get('already_in_project'):
-            L.append(f"- This checkout already declares {e['already_in_project']}: fixed here, rescan to confirm")
-        if e['known_blocker'] and (e.get('blocked_target') or e['action'].endswith('partial') or e['action'] in ('blocked', 'paid', 'nofix', 'replace')):
-            kb = e['known_blocker']
-            L.append(f"- Known blocker ({kb.get('category')}, fixed in {kb.get('fixed_in', '?')}): {kb.get('reason', '')}")
-        for w in e['where']:
-            L.append(f"- Where: {w['how']}: {w['detail']}" + (f" ({w['file']})" if w['file'] and w['file'] not in w['detail'] else ''))
-        if e['vex']:
-            L.append(f"- VEX state in the report: {', '.join(e['vex'])}")
-        L += ['', '| CVE | Severity | Fixed in |', '|---|---|---|']
-        for c in e['cve_list']:
-            L.append(f"| {c['id']} | {c['severity']} | {', '.join(c['fixed']) or 'none'} |")
-        L.append('')
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write('\n'.join(L))
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('input')
@@ -573,6 +511,7 @@ def main():
     ap.add_argument('--latest', action='store_true')
     ap.add_argument('--blockers', action='append')
     ap.add_argument('--out', default='fix-plan')
+    ap.add_argument('--name', help='application name for the title; default from the input file name')
     a = ap.parse_args()
 
     vulns, pkgs = load(a.input)
@@ -603,10 +542,12 @@ def main():
                     chains[k] = chains.get(k, []) + v
     blockers, replaced = load_blockers(a.blockers)
     entries = plan(vulns, pkgs, java, a.server, load_lines(), blockers, replaced, proj, chains, a.latest)
-    meta = {'input': os.path.basename(a.input), 'java': java, 'server': a.server, 'project': a.project}
+    name = a.name or re.sub(r'(-after|-before|-sbom|-baseline-sbom)?(\.cdx)?\.json$', '', os.path.basename(a.input))
+    meta = {'name': name, 'input': os.path.basename(a.input), 'java': java, 'server': a.server, 'project': a.project,
+            'latest': a.latest, 'tree': a.tree}
     with open(a.out + '.json', 'w', encoding='utf-8') as f:
         json.dump({'meta': meta, 'libraries': entries}, f, indent=1)
-    write_md(entries, meta, a.out + '.md')
+    report = write_pdf(entries, meta, a.out)
 
     total = sum(e['cves'] for e in entries)
     fix = sum(e['target_fixes'] for e in entries)
@@ -615,7 +556,7 @@ def main():
         t = e['target'] or (e['replacement'] and 'replace: ' + e['replacement']) or '-'
         done = f"  (checkout has {e['already_in_project']})" if e.get('already_in_project') else ''
         print(f"  {e['action']:<14} {e['library']} {e['installed']} -> {t}  [{e['target_fixes']}/{e['cves']}]{done}")
-    print(f"Wrote {a.out}.md and {a.out}.json")
+    print(f"Wrote {report} and {a.out}.json")
 
 
 if __name__ == '__main__':

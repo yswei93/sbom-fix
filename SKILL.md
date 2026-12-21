@@ -22,7 +22,7 @@ is yours: whether the new version works with what uses it, and testing it. Spend
 
 ## Requirements
 
-Python 3.8+ (standard library only). Optional: `mvn` and the project's JDK (for `--tree` and to
+Python 3.8+ (standard library only); Chrome, Chromium or Edge for the PDF. Optional: `mvn` and the project's JDK (for `--tree` and to
 build), network access to Maven Central (`--latest`), `trivy` to rescan. Call the script by its
 absolute path in this skill's folder with `python3` (macOS/Linux) or `python` / `py` (Windows).
 
@@ -49,7 +49,11 @@ only under paid support (GitHub advisories often list those, e.g. Spring 5.3.4x)
 `mvn` works for the project, to see what pulls in each transitive library. The script sends nothing
 but library coordinates to Maven Central.
 
-It writes `<id>-fix-plan.md` (for people) and `.json`, and prints one line per library:
+It writes `<id>-fix-plan.pdf` for the developer (summary, every library, the changes in suggested
+batches, what cannot be fixed and why, method) and `<id>-fix-plan.json` for you and scripts: read the
+JSON, not the PDF, in the later steps. The PDF needs Chrome, Chromium or Edge (set `CHROME` if it is
+not in a standard place); without one the HTML is kept instead. `--name` sets the title (default:
+from the input file name). It prints one line per library:
 
 | Action | Meaning |
 |---|---|
@@ -114,7 +118,7 @@ the report with the sbom-report skill.
 
 ### 7. Report back
 
-Before and after counts by severity, what changed per batch (library, from -> to, findings removed),
+Give the user the PDF path, and rerun the plan after the last batch so the PDF shows what is left. Before and after counts by severity, what changed per batch (library, from -> to, findings removed),
 how it was tested, and what is left and why. Say plainly what was not tested.
 
 ## Without the script

@@ -6,6 +6,7 @@ reports/
 *.cdx.json
 __pycache__/
 .DS_Store
-fix-plan.md
+fix-plan.pdf
 fix-plan.json
+fix-plan.html
 *-fix-plan.*
