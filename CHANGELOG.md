@@ -4,6 +4,11 @@ All notable changes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-21
+
+### Added
+- `--report-dir`: write the PDF with the security reports while the JSON stays with the working files.
+
 ## [1.1.0] - 2026-12-21
 
 ### Changed

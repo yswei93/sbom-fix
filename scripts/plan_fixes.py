@@ -26,6 +26,8 @@ Usage:
   --out PREFIX    Write PREFIX.pdf (plan for the developer) and PREFIX.json (for scripts).
                   Default: fix-plan in the current folder. The PDF needs Chrome, Chromium or Edge
                   (set CHROME if not in a standard place); without one, PREFIX.html is kept.
+  --report-dir D  Write the PDF into D instead (e.g. the folder holding the security reports), and
+                  keep the JSON at PREFIX with the other working files.
   --name NAME     Application name for the PDF title. Default: from the input file name.
 
 Python 3.8+, standard library only. Works on Windows, macOS and Linux.
@@ -511,6 +513,7 @@ def main():
     ap.add_argument('--latest', action='store_true')
     ap.add_argument('--blockers', action='append')
     ap.add_argument('--out', default='fix-plan')
+    ap.add_argument('--report-dir', help='folder for the PDF (e.g. where the security reports are); default: next to the JSON')
     ap.add_argument('--name', help='application name for the title; default from the input file name')
     a = ap.parse_args()
 
@@ -547,7 +550,11 @@ def main():
             'latest': a.latest, 'tree': a.tree}
     with open(a.out + '.json', 'w', encoding='utf-8') as f:
         json.dump({'meta': meta, 'libraries': entries}, f, indent=1)
-    report = write_pdf(entries, meta, a.out)
+    pdf_prefix = a.out
+    if a.report_dir:
+        os.makedirs(a.report_dir, exist_ok=True)
+        pdf_prefix = os.path.join(a.report_dir, os.path.basename(a.out))
+    report = write_pdf(entries, meta, pdf_prefix)
 
     total = sum(e['cves'] for e in entries)
     fix = sum(e['target_fixes'] for e in entries)

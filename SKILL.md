@@ -41,7 +41,7 @@ Ask, or take from the conversation:
 ### 2. Make the plan
 
 ```
-python3 scripts/plan_fixes.py <input> --project <checkout> [--project <server modules folder>] --latest [--tree] --out <work>/<id>-fix-plan
+python3 scripts/plan_fixes.py <input> --project <checkout> [--project <server modules folder>] --latest [--tree] --out <work>/<id>-fix-plan --report-dir <reports folder>
 ```
 
 Use `--latest` unless the machine is offline: it is what tells a real fix from a version that exists
@@ -49,6 +49,8 @@ only under paid support (GitHub advisories often list those, e.g. Spring 5.3.4x)
 `mvn` works for the project, to see what pulls in each transitive library. The script sends nothing
 but library coordinates to Maven Central.
 
+Keep the two apart: the JSON is a working file and goes with the configs and scans (`--out`); the
+PDF is for people and goes with the security reports (`--report-dir`, the sbom-report output folder).
 It writes `<id>-fix-plan.pdf` for the developer (summary, every library, the changes in suggested
 batches, what cannot be fixed and why, method) and `<id>-fix-plan.json` for you and scripts: read the
 JSON, not the PDF, in the later steps. The PDF needs Chrome, Chromium or Edge (set `CHROME` if it is
