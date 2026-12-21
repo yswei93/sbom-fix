@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-21
+
+### Added
+- `plan_fixes.py`: fix plan per library from a Trivy result, a CycloneDX SBOM with vulnerabilities,
+  or an sbom-report config. Picks the target version (same line first, newest allowed line for a
+  major jump), groups release families, finds where each library is declared (pom property, direct,
+  dependencyManagement, parent/BOM, transitive path with `--tree`, jar or JBoss module), and flags
+  what cannot be fixed on the platform.
+- `--latest`: checks fixed versions exist on Maven Central, so fixes sold only with commercial
+  support show as `paid`.
+- Reads sbom-report's `library-blockers.json`: upgrades into a recorded blocked line are held back
+  and the best version below it is offered.
+- `references/java-baselines.json` (version lines that need a newer Java or Jakarta EE),
+  `references/replacements.json` (replacement artifacts), `references/fix-patterns.md`.

@@ -1,0 +1,11 @@
+# Scan output, configs and reports describe real systems: keep them out of this repo
+scans/
+work/
+reports/
+*.pdf
+*.cdx.json
+__pycache__/
+.DS_Store
+fix-plan.md
+fix-plan.json
+*-fix-plan.*
